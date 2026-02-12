@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Format Chương Truyện</title>
+<style>
+body{
+  background:#121212;
+  color:#e0e0e0;
+  font-family: system-ui, sans-serif;
+  margin:0;
+  padding:10px;
+}
+textarea, pre{
+  width:100%;
+  min-height:220px;
+  box-sizing:border-box;
+  background:#1e1e1e;
+  color:#e0e0e0;
+  border:1px solid #444;
+  border-radius:8px;
+  padding:10px;
+  font-size:15px;
+  white-space:pre-wrap;
+}
+button, .file-btn{
+  background:#2979ff;
+  color:white;
+  border:none;
+  border-radius:6px;
+  padding:8px 14px;
+  font-size:15px;
+  margin:6px 4px 10px 0;
+}
+button:active{opacity:.7}
+.file-btn{display:inline-block; cursor:pointer;}
+input[type=file]{display:none;}
+</style>
+</head>
+<body>
+
+<h3>Tool cách 2 dòng giữa các chương</h3>
+
+<label class="file-btn">
+  📂 Mở file TXT
+  <input id="fileInput" type="file" accept=".txt">
+</label>
+
+<textarea id="src" placeholder="Dán truyện hoặc mở file txt..."></textarea>
+
+<div>
+  <button onclick="formatText()">Xử lý</button>
+  <button onclick="copyText()">Copy</button>
+</div>
+
+<pre id="out"></pre>
+
+<script>
+const fileInput = document.getElementById('fileInput');
+
+fileInput.addEventListener('change', function(){
+  const file = this.files[0];
+  if(!file) return;
+  if(!file.name.toLowerCase().endsWith('.txt')){
+    alert("Chỉ hỗ trợ file .txt");
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('src').value = e.target.result;
+  };
+  reader.readAsText(file, 'utf-8');
+});
+
+function formatText(){
+  let t = document.getElementById('src').value || '';
+  t = t.replace(/\r\n/g,"\n").replace(/\r/g,"\n");
+
+  // đảm bảo "Chương X" luôn xuống dòng riêng
+  t = t.replace(/([^\n])\s*(Chương\s*\d+)/gi, '$1\n$2');
+
+  const lines = t.split('\n');
+  const out = [];
+  let lastWasChapter = false;
+
+  for(let raw of lines){
+    let line = raw.trim();
+    if(!line) continue;
+
+    let m = line.match(/^Chương\s*(\d+)\s*[:\-\.]?\s*(.*)$/i);
+    if(m){
+      // cách 2 dòng trước chương
+      if(out.length && !lastWasChapter){
+        out.push('');
+        out.push('');
+      }
+      const title = m[2]?.trim();
+      out.push(title ? `Chương ${m[1]}: ${title}` : `Chương ${m[1]}`);
+      lastWasChapter = true;
+    } else {
+      out.push(line);
+      lastWasChapter = false;
+    }
+  }
+
+  document.getElementById('out').textContent = out.join('\n');
+}
+
+async function copyText(){
+  const text = document.getElementById('out').textContent;
+  if(!text) return;
+  try{
+    await navigator.clipboard.writeText(text);
+    alert("Đã copy!");
+  }catch{
+    alert("Không copy được, bạn giữ để copy thủ công nhé.");
+  }
+}
+</script>
+
+</body>
+</html>
